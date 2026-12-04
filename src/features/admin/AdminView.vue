@@ -72,8 +72,6 @@ async function saveProject(draft: ProjectDraft): Promise<void> {
       loading.value = isLoading.value;
       await createProject(draft);
 
-      console.log("test");
-
       if (createError.value !== null) {
         projectCreationError.value = createError.value;
         return;

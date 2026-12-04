@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="Item extends { id: string; archived: boolean }">
+<script setup lang="ts" generic="Item extends { id: number; archived: boolean }">
 import { computed, nextTick, useId, useTemplateRef } from 'vue';
 
 import BaseButton from '@/components/BaseButton.vue';
@@ -31,7 +31,7 @@ const archivedCount = computed(() => {
     return props?.items?.filter((item) => item?.archived)?.length;
   }
 
-  return [];
+  return 0;
 });
 
 const visibleItems = computed(() =>
