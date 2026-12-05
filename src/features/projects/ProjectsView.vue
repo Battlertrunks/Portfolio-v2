@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from "vue"
 
-import BaseCard from '@/components/BaseCard.vue'
-import PageContainer from '@/components/PageContainer.vue'
-import ProjectMediaGrid from '@/components/ProjectMediaGrid.vue'
-import SectionHeading from '@/components/SectionHeading.vue'
-// import { projects } from '@/features/projects/projects.data'
-import { useProjects } from '@/composables/projects/useProjects'
+import BaseCard from "@/components/BaseCard.vue"
+import PageContainer from "@/components/PageContainer.vue"
+import ProjectMediaGrid from "@/components/ProjectMediaGrid.vue"
+import SectionHeading from "@/components/SectionHeading.vue"
+// import { projects } from "@/features/projects/projects.data"
+import { useProjects } from "@/composables/projects/useProjects"
 let scrollFrame: number | null = null
 let isProjectSelectionLocked = false
 
@@ -21,9 +21,9 @@ onMounted(() => {
   fetchProjects();
 })
 
-const activeProjectId = ref(projects.value[0]?.id ?? '')
+const activeProjectId = ref(projects.value[0]?.id ?? "")
 
-const scrollKeys = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '])
+const scrollKeys = new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "])
 
 function selectProject(projectId: string) {
   // Keep the clicked project selected until the user scrolls again.
@@ -47,7 +47,7 @@ function updateActiveProject() {
   }
 
   const activationOffset: number = 140
-  let nextActiveId = projects.value[0]?.id ?? ''
+  let nextActiveId = projects.value[0]?.id ?? ""
 
   for (const project of projects.value) {
     const section = document.getElementById(String(project.id))
@@ -81,21 +81,21 @@ function scheduleActiveProjectUpdate() {
 
 onMounted(() => {
   updateActiveProject()
-  window.addEventListener('scroll', scheduleActiveProjectUpdate, { passive: true })
-  window.addEventListener('resize', scheduleActiveProjectUpdate)
-  window.addEventListener('pointerdown', releaseProjectLock, { passive: true })
-  window.addEventListener('wheel', releaseProjectLock, { passive: true })
-  window.addEventListener('touchmove', releaseProjectLock, { passive: true })
-  window.addEventListener('keydown', releaseProjectLockOnKeydown)
+  window.addEventListener("scroll", scheduleActiveProjectUpdate, { passive: true })
+  window.addEventListener("resize", scheduleActiveProjectUpdate)
+  window.addEventListener("pointerdown", releaseProjectLock, { passive: true })
+  window.addEventListener("wheel", releaseProjectLock, { passive: true })
+  window.addEventListener("touchmove", releaseProjectLock, { passive: true })
+  window.addEventListener("keydown", releaseProjectLockOnKeydown)
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('scroll', scheduleActiveProjectUpdate)
-  window.removeEventListener('resize', scheduleActiveProjectUpdate)
-  window.removeEventListener('pointerdown', releaseProjectLock)
-  window.removeEventListener('wheel', releaseProjectLock)
-  window.removeEventListener('touchmove', releaseProjectLock)
-  window.removeEventListener('keydown', releaseProjectLockOnKeydown)
+  window.removeEventListener("scroll", scheduleActiveProjectUpdate)
+  window.removeEventListener("resize", scheduleActiveProjectUpdate)
+  window.removeEventListener("pointerdown", releaseProjectLock)
+  window.removeEventListener("wheel", releaseProjectLock)
+  window.removeEventListener("touchmove", releaseProjectLock)
+  window.removeEventListener("keydown", releaseProjectLockOnKeydown)
 
   if (scrollFrame !== null) {
     window.cancelAnimationFrame(scrollFrame)
@@ -110,7 +110,7 @@ onBeforeUnmount(() => {
         <SectionHeading
           heading-id="projects-title"
           eyebrow="Projects"
-          title="Things I've built and learned from."
+          title="Things I"ve built and learned from."
           :level="1"
           description="A small selection of full-stack work. Each project is a chance to practice clear data modeling, dependable APIs, and accessible interfaces."
         />
@@ -135,9 +135,9 @@ onBeforeUnmount(() => {
                   :href="`#${project.id}`"
                   class="group relative inline-flex py-1.5 text-sm font-medium transition-colors lg:w-full lg:py-2"
                   :class="
-                    activeProjectId === project.id ? 'text-accent' : 'text-muted hover:text-ink'
+                    activeProjectId === project.id ? "text-accent" : "text-muted hover:text-ink"
                   "
-                  :aria-current="activeProjectId === project.id ? 'location' : undefined"
+                  :aria-current="activeProjectId === project.id ? "location" : undefined"
                   @click="selectProject(String(project.id))"
                 >
                   {{ project.title }}
@@ -146,8 +146,8 @@ onBeforeUnmount(() => {
                     class="absolute inset-x-0 bottom-0 h-0.5 origin-left rounded-full bg-accent transition-transform duration-300 ease-out"
                     :class="
                       activeProjectId === project.id
-                        ? 'scale-x-100'
-                        : 'scale-x-0 group-hover:scale-x-100'
+                        ? "scale-x-100"
+                        : "scale-x-0 group-hover:scale-x-100"
                     "
                   />
                 </a>

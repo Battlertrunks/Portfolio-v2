@@ -7,6 +7,7 @@ interface Props {
   size?: 'md' | 'lg';
   type?: 'button' | 'submit' | 'reset';
   to?: string;
+  disabled?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -35,6 +36,7 @@ const classes = computed(() => [
     ? 'bg-accent text-on-accent hover:bg-accent-strong'
     : 'border border-control bg-surface text-ink hover:border-accent hover:text-accent',
   props.size === 'lg' ? 'px-5 py-3 text-base' : 'px-4 py-2.5 text-sm',
+  props.disabled ? 'cursor-not-allowed opacity-60' : '',
 ]);
 </script>
 
@@ -42,7 +44,7 @@ const classes = computed(() => [
   <RouterLink v-if="to" ref="link" :to="to" :class="classes">
     <slot />
   </RouterLink>
-  <button v-else ref="button" :type="type" :class="classes">
+  <button v-else ref="button" :type="type" :class="classes" :disabled="disabled">
     <slot />
   </button>
 </template>

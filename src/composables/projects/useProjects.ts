@@ -1,15 +1,15 @@
 import { ref } from "vue";
-import {
-  getProjects,
-  createNewProject,
-  // updateProjects,
-  updateExistingProject
-} from "@/api/projects";
+import { getProjects, createNewProject, updateExistingProject } from "@/api/projects";
 import { type Project } from "@/types";
-import type { ProjectDraft } from '@/features/admin/projects/adminProjects';
+import type { ProjectDraft } from "@/features/admin/projects/adminProjects";
 
-
-export function useProjects(){
+/**
+ * Shared project state and actions for fetching, creating, and updating projects.
+ *
+ * Each call creates an independent cache, so a component that edits a project
+ * sees its own loading and error state.
+ */
+export function useProjects() {
   const projects = ref<Project[]>([]);
 
   const project = ref<Project>();
@@ -17,6 +17,7 @@ export function useProjects(){
   const isLoading = ref<boolean>(false);
   const error = ref<string | null>(null);
 
+  /** Fetches the saved projects and caches them locally. */
   async function fetchProjects() {
     isLoading.value = true;
     error.value = null;
@@ -30,6 +31,10 @@ export function useProjects(){
     }
   }
 
+  /**
+   * Creates a new project from the draft and caches the persisted response.
+   * @param proj {ProjectDraft} - the properties of the project to save
+   */
   async function createProject(proj: ProjectDraft): Promise<void> {
     isLoading.value = true;
     error.value = null;
@@ -43,14 +48,23 @@ export function useProjects(){
     }
   }
 
-  async function updateProject(proj: Project): Promise<void> {
+  /**
+   * Updates an existing project and caches the persisted response.
+   * @param proj {Project} - the project to persist, including its id
+   * @returns The persisted project from the API, or undefined when the request fails
+   */
+  async function updateProject(proj: Project): Promise<Project | undefined> {
     isLoading.value = true;
     error.value = null;
 
     try {
-      project.value = await updateExistingProject(proj);
+      const result = await updateExistingProject(proj);
+      project.value = result;
+      return result;
     } catch (err: unknown) {
-      error.value = err instanceof Error ? err.message : "Unable to update the project: Unknown error";
+      error.value =
+        err instanceof Error ? err.message : "Unable to update the project: Unknown error";
+      return undefined;
     } finally {
       isLoading.value = false;
     }
@@ -63,6 +77,6 @@ export function useProjects(){
     error,
     fetchProjects,
     createProject,
-    updateProject
+    updateProject,
   };
 }

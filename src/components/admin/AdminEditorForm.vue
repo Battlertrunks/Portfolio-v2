@@ -3,7 +3,15 @@ import { onBeforeUnmount, onMounted, useId, useTemplateRef } from 'vue';
 
 import BaseButton from '@/components/BaseButton.vue';
 
-withDefaults(defineProps<{ title: string; submitLabel: string; error?: string }>(), { error: '' });
+withDefaults(
+  defineProps<{
+    title: string;
+    submitLabel: string;
+    error?: string;
+    submitDisabled?: boolean;
+  }>(),
+  { error: '', submitDisabled: false },
+);
 const emit = defineEmits<{ submit: []; cancel: [] }>();
 const dialog = useTemplateRef<HTMLDialogElement>('dialog');
 const headingId = useId();
@@ -33,7 +41,7 @@ onBeforeUnmount(() => dialog.value?.close());
       >
         <p v-if="error" role="alert" class="w-full text-sm text-rose-200">{{ error }}</p>
         <BaseButton variant="secondary" @click="emit('cancel')">Cancel</BaseButton>
-        <BaseButton type="submit">{{ submitLabel }}</BaseButton>
+        <BaseButton type="submit" :disabled="submitDisabled">{{ submitLabel }}</BaseButton>
       </div>
     </form>
   </dialog>

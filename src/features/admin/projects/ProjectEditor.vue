@@ -1,44 +1,59 @@
 <script setup lang="ts">
-import { SquarePenIcon, Trash2Icon } from 'lucide-vue-next';
-import { nextTick, ref, useTemplateRef } from 'vue';
+import { SquarePenIcon, Trash2Icon } from "lucide-vue-next";
+import { nextTick, ref, useTemplateRef } from "vue";
 
-import BaseButton from '@/components/BaseButton.vue';
-import AdminEditorForm from '@/components/admin/AdminEditorForm.vue';
-import AdminMediaPreview from '@/features/admin/projects/AdminMediaPreview.vue';
-import type { AdminProject, DraftProjectMedia, ProjectDraft } from '@/features/admin/projects/adminProjects';
-import type { ProjectStatus } from '@/types';
+import BaseButton from "@/components/BaseButton.vue";
+import AdminEditorForm from "@/components/admin/AdminEditorForm.vue";
+import AdminMediaPreview from "@/features/admin/projects/AdminMediaPreview.vue";
+import type {
+  AdminProject,
+  DraftProjectMedia,
+  ProjectDraft,
+} from "@/features/admin/projects/adminProjects";
+import { useProjects } from "@/composables/projects/useProjects";
+import type { Project, ProjectStatus } from "@/types";
 
 const { project } = defineProps<{ project: AdminProject | undefined }>();
-const emit = defineEmits<{ save: [draft: ProjectDraft]; cancel: [] }>();
+const emit = defineEmits<{
+  /** Create mode: hand the draft to the parent so it can persist the project. */
+  save: [draft: ProjectDraft];
+  /** Edit mode: hand the persisted project to the parent so it can replace the cached item. */
+  updated: [project: Project];
+  cancel: [];
+}>();
 
-const fileInput = useTemplateRef<HTMLInputElement>('fileInput');
-const selectFilesButton = useTemplateRef<InstanceType<typeof BaseButton>>('selectFilesButton');
-const title = ref(project?.title ?? '');
-const timeline = ref(project?.timeline ?? '');
-const statuses: readonly ProjectStatus[] = ['Planned', 'In progress', 'Shipped'];
-const status = ref<ProjectStatus>(project?.status ?? 'Planned');
-const tags = ref(project?.tags.join(', ') ?? '');
-const description = ref(project?.description ?? '');
+// Own loading + update action for the edit ("Save changes") flow. Each dialog
+// mount gets its own instance, so the button state tracks only this editor.
+const { updateProject, isLoading } = useProjects();
+
+const fileInput = useTemplateRef<HTMLInputElement>("fileInput");
+const selectFilesButton = useTemplateRef<InstanceType<typeof BaseButton>>("selectFilesButton");
+const title = ref(project?.title ?? "");
+const timeline = ref(project?.timeline ?? "");
+const statuses: readonly ProjectStatus[] = ["Planned", "In progress", "Shipped"];
+const status = ref<ProjectStatus>(project?.status ?? "Planned");
+const tags = ref(project?.tags.join(", ") ?? "");
+const description = ref(project?.description ?? "");
 let nextAttachmentId = 0;
 const attachments = ref(
   (project?.media ?? []).map((item) => ({ id: nextAttachmentId++, item: { ...item } })),
 );
-const fileError = ref('');
-const formError = ref('');
+const fileError = ref("");
+const formError = ref("");
 
 /** Accepts valid images and videos even when the batch contains unsupported files. */
 function addFiles(files: FileList): void {
-  fileError.value = '';
+  fileError.value = "";
 
   for (const file of files) {
-    const type = file.type.split('/')[0];
-    if (type !== 'image' && type !== 'video') {
-      fileError.value = 'Choose image or video files.';
+    const type = file.type.split("/")[0];
+    if (type !== "image" && type !== "video") {
+      fileError.value = "Choose image or video files.";
       continue;
     }
 
     const item: DraftProjectMedia =
-      type === 'image' ? { type, file, alt: '' } : { type, file, label: file.name };
+      type === "image" ? { type, file, alt: "" } : { type, file, label: file.name };
     attachments.value.push({ id: nextAttachmentId++, item });
   }
 }
@@ -49,7 +64,7 @@ function onFileChange(): void {
 
   addFiles(input.files);
   // Reset the picker so choosing the same file again dispatches another change event.
-  input.value = '';
+  input.value = "";
 }
 
 function onDrop(event: DragEvent): void {
@@ -64,27 +79,72 @@ async function removeAttachment(id: number): Promise<void> {
   selectFilesButton.value?.focus();
 }
 
-function save(): void {
-  if (!title.value || !description.value) {
-    formError.value = 'Enter a project title and description.';
-    return;
-  }
+/** Splits the comma-separated tags field into a deduplicated list of tags. */
+function parsedTags(): string[] {
+  return [
+    ...new Set(
+      tags.value
+        .split(",")
+        .map((tag) => tag.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
 
-  emit('save', {
+/** Flattens the attachment list into the media list sent to the API. */
+function attachmentMedia(): DraftProjectMedia[] {
+  return attachments.value.map(({ item }) => item);
+}
+
+/** Builds the create-mode draft emitted to the parent. */
+function buildDraft(): ProjectDraft {
+  return {
     title: title.value,
     timeline: timeline.value || undefined,
     status: status.value,
-    tags: [
-      ...new Set(
-        tags.value
-          .split(',')
-          .map((tag) => tag.trim())
-          .filter(Boolean),
-      ),
-    ],
+    tags: parsedTags(),
     description: description.value,
-    media: attachments.value.map(({ item }) => item),
-  });
+    media: attachmentMedia(),
+  };
+}
+
+/**
+ * Builds the full project, including its id, sent to the update API.
+ * New local files carry no src yet and are sent with the same JSON shape the
+ * create flow sends; the backend persists them and returns the authoritative
+ * media in its response body.
+ */
+function buildUpdatePayload(existing: AdminProject): Project {
+  return {
+    id: existing.id,
+    title: title.value,
+    timeline: timeline.value || undefined,
+    status: status.value,
+    tags: parsedTags(),
+    description: description.value,
+    media: attachmentMedia() as Project["media"],
+  };
+}
+
+/** Validates the form, then saves through the edit or create flow. */
+async function save(): Promise<void> {
+  if (!title.value || !description.value) {
+    formError.value = "Enter a project title and description.";
+    return;
+  }
+
+  // Edit mode: persist through the composable so the button can disable while loading.
+  if (project) {
+    const updated = await updateProject(buildUpdatePayload(project));
+    // TODO: Surface backend errors in the UI (shared error handler). On failure
+    // the dialog simply stays open so the user can retry.
+    if (!updated) return;
+    emit("updated", updated);
+    return;
+  }
+
+  // Create mode: the parent owns the create call.
+  emit("save", buildDraft());
 }
 </script>
 
@@ -93,6 +153,7 @@ function save(): void {
     :title="project ? 'Edit project' : 'Add project'"
     :submit-label="project ? 'Save changes' : 'Add project'"
     :error="formError"
+    :submit-disabled="isLoading"
     @submit="save"
     @cancel="emit('cancel')"
   >

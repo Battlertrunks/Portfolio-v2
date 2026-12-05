@@ -21,32 +21,31 @@ export async function getProjects(): Promise<Project[]> {
  * @returns {Promise<Project>} - The HTTP response of the newly created project
  */
 export async function createNewProject(proj: ProjectDraft): Promise<Project> {
-  const response: Response = await fetch(
-    "/api/projects/",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(proj)
-    }
-  );
+  const response: Response = await fetch("/api/projects/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(proj),
+  });
 
   if (!response.ok) {
     throw new Error("Unable to create the project");
   }
 
   const result = await response.json();
-  return result
+  return result;
 }
 
+/**
+ * Updates an existing project's stored properties
+ * @param proj {Project} - the project to persist, including its id
+ * @returns {Promise<Project>} - The HTTP response of the updated project
+ */
 export async function updateExistingProject(proj: Project): Promise<Project> {
-  const response: Response = await fetch(
-    `/api/projects/${proj.id}`,
-    {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(proj)
-    }
-  );
+  const response: Response = await fetch(`/api/projects/${proj.id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(proj),
+  });
 
   if (!response.ok) {
     throw new Error("Unable to update the project");

@@ -1,16 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref, useTemplateRef } from 'vue';
+import { onMounted, ref, useTemplateRef } from "vue";
 
-import AdminCollectionView from '@/components/admin/AdminCollectionView.vue';
-import AdminProjectRow from '@/features/admin/projects/AdminProjectRow.vue';
-import ProjectEditor from '@/features/admin/projects/ProjectEditor.vue';
-import {
-  type AdminProject,
-  type ProjectDraft,
-} from '@/features/admin/projects/adminProjects';
-import {
-  useProjects,
-} from '@/composables/projects/useProjects';
+import AdminCollectionView from "@/components/admin/AdminCollectionView.vue";
+import AdminProjectRow from "@/features/admin/projects/AdminProjectRow.vue";
+import ProjectEditor from "@/features/admin/projects/ProjectEditor.vue";
+import { type AdminProject, type ProjectDraft } from "@/features/admin/projects/adminProjects";
+import { useProjects } from "@/composables/projects/useProjects";
+import type { Project } from "@/types";
 
 const projects = ref<AdminProject[]>([]);
 const loading = ref<boolean>(true);
@@ -20,36 +16,30 @@ const projectCreationError = ref<string | null>(null);
 
 const showArchived = ref(false);
 const editor = ref<{ project?: AdminProject }>();
-const announcement = ref('');
-const collection = useTemplateRef('collection');
+const announcement = ref("");
+const collection = useTemplateRef("collection");
 
 const {
   projects: fetchedProjects,
   project: createdProject,
   error,
-  isLoading,
   fetchProjects,
   createProject,
-  // updateProject
 } = useProjects();
 
 async function loadProjects(): Promise<void> {
   try {
     await fetchProjects();
 
-    console.log(projects.value);
-
-    const fetchError = error;
-
-    if (fetchError.value !== null) {
-      loadError.value = fetchError.value;
+    if (error.value !== null) {
+      loadError.value = error.value;
       return;
     }
 
-    projects.value = fetchedProjects.value.map(project => ({
+    projects.value = fetchedProjects.value.map((project) => ({
       ...project,
       archived: false,
-      media: project.media ?? []
+      media: project.media ?? [],
     }));
   } catch (error) {
     loadError.value = error instanceof Error ? error.message : "Failed to load projects";
@@ -61,46 +51,50 @@ async function loadProjects(): Promise<void> {
 onMounted(loadProjects);
 
 /**
- * Adds new projects within the projects ref
+ * Adds a new project to the cached list
  * @param {ProjectDraft} draft - Contains the properties of the project
  */
 async function saveProject(draft: ProjectDraft): Promise<void> {
-  const existing = editor.value?.project;
-
   try {
-    // TODO: Improve the structure and devise a separation of coupled logic. I have a feeling the error handling and user context could get messy if left unchecked
-    if (!existing) {
-      loading.value = isLoading.value;
-      await createProject(draft);
+    await createProject(draft);
 
-      const createError = error
-
-      if (createError.value !== null) {
-        projectCreationError.value = createError.value;
-        return;
-      }
-
-      if (!createdProject.value) {
-        projectCreationError.value = "Project was returned.";
-        return;
-      }
-
-      projects.value.push({ ...createdProject.value, archived: false, media: createdProject.value.media ?? [] });
-      showArchived.value = false;
-    } else {
-      projects.value = projects.value.map((project) =>
-        project.id === existing.id ? { ...project, ...draft } : project,
-      );
+    if (error.value !== null) {
+      projectCreationError.value = error.value;
+      return;
     }
+
+    if (!createdProject.value) {
+      projectCreationError.value = "Project was returned.";
+      return;
+    }
+
+    projects.value.push({
+      ...createdProject.value,
+      archived: false,
+      media: createdProject.value.media ?? [],
+    });
+    showArchived.value = false;
   } catch (error: unknown) {
-    projectCreationError.value = error instanceof Error ? error.message : "Unable to create or update projects.";
-  } finally {
-    loading.value = isLoading.value; // May need to re-think this loading state change
+    projectCreationError.value =
+      error instanceof Error ? error.message : "Unable to create a project.";
+    return;
   }
 
+  announcement.value = `${draft.title} added.`;
+  editor.value = undefined;
+}
 
-
-  announcement.value = `${draft.title} ${existing ? 'updated' : 'added'}.`;
+/**
+ * Replaces the cached item with the API's persisted project so the live list updates.
+ * @param {Project} updated - The project returned by the backend
+ */
+function onProjectUpdated(updated: Project): void {
+  projects.value = projects.value.map((project) =>
+    project.id === updated.id
+      ? { ...updated, archived: project.archived, media: updated.media ?? [] }
+      : project,
+  );
+  announcement.value = `${updated.title} updated.`;
   editor.value = undefined;
 }
 
@@ -110,7 +104,7 @@ async function saveProject(draft: ProjectDraft): Promise<void> {
  */
 function toggleArchive(project: AdminProject): void {
   project.archived = !project.archived;
-  announcement.value = `${project.title} ${project.archived ? 'archived' : 'restored'}.`;
+  announcement.value = `${project.title} ${project.archived ? "archived" : "restored"}.`;
   void collection.value?.focusCurrentFilter();
 }
 
@@ -127,9 +121,7 @@ function deleteProject(project: AdminProject): void {
 
 <template>
   <p v-if="loading" role="status">Loading Projects...</p>
-  <p v-else-if="loadError !== null" role="alert">
-    Could not load projects: {{ loadError }}
-  </p>
+  <p v-else-if="loadError !== null" role="alert">Could not load projects: {{ loadError }}</p>
   <AdminCollectionView
     v-else
     ref="collection"
@@ -156,6 +148,7 @@ function deleteProject(project: AdminProject): void {
         v-if="editor"
         :project="editor.project"
         @save="saveProject"
+        @updated="onProjectUpdated"
         @cancel="editor = undefined"
       />
     </template>
