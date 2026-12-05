@@ -1,10 +1,10 @@
 <script setup lang="ts" generic="Item extends { id: number; archived: boolean }">
-import { computed, nextTick, useId, useTemplateRef } from 'vue';
+import { computed, nextTick, useId, useTemplateRef } from "vue";
 
-import BaseButton from '@/components/BaseButton.vue';
-import BaseCard from '@/components/BaseCard.vue';
-import PageContainer from '@/components/PageContainer.vue';
-import SectionHeading from '@/components/SectionHeading.vue';
+import BaseButton from "@/components/BaseButton.vue";
+import BaseCard from "@/components/BaseCard.vue";
+import PageContainer from "@/components/PageContainer.vue";
+import SectionHeading from "@/components/SectionHeading.vue";
 
 const props = defineProps<{
   title: string;
@@ -14,7 +14,7 @@ const props = defineProps<{
   items: readonly Item[];
   announcement: string;
 }>();
-const showArchived = defineModel<boolean>('showArchived', { required: true });
+const showArchived = defineModel<boolean>("showArchived", { required: true });
 const emit = defineEmits<{ add: [] }>();
 defineSlots<{
   row(props: { item: Item }): void;
@@ -22,11 +22,10 @@ defineSlots<{
 }>();
 
 const headingId = useId();
-const activeFilter = useTemplateRef<HTMLButtonElement>('activeFilter');
-const archiveFilter = useTemplateRef<HTMLButtonElement>('archiveFilter');
+const activeFilter = useTemplateRef<HTMLButtonElement>("activeFilter");
+const archiveFilter = useTemplateRef<HTMLButtonElement>("archiveFilter");
 
 const archivedCount = computed(() => {
-  console.log(props.items)
   if (props?.items) {
     return props?.items?.filter((item) => item?.archived)?.length;
   }
@@ -101,7 +100,7 @@ defineExpose({ focusCurrentFilter });
           </template>
         </ul>
         <p v-else class="px-4 py-8 text-sm text-muted sm:px-6">
-          No {{ showArchived ? 'archived' : 'active' }} {{ itemsLabel }}.
+          No {{ showArchived ? "archived" : "active" }} {{ itemsLabel }}.
         </p>
 
         <div

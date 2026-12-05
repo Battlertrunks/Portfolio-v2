@@ -1,101 +1,128 @@
-import { mount } from '@vue/test-utils'
-import { nextTick } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { mount } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 
-import ProjectsView from '@/features/projects/ProjectsView.vue'
-import { projects } from '@/features/projects/projects.data'
+import ProjectsView from "@/features/projects/ProjectsView.vue";
+import { projects } from "@/features/projects/projects.data";
 
 async function nextFrame() {
   await new Promise<void>((resolve) => {
-    window.requestAnimationFrame(() => resolve())
-  })
-  await nextTick()
+    window.requestAnimationFrame(() => resolve());
+  });
+  await nextTick();
 }
 
-describe('ProjectsView', () => {
-  it('renders one anchored section per project', () => {
-    const wrapper = mount(ProjectsView)
-    const sections = wrapper.findAll('ol > li')
+function stubProjectsApi() {
+  // Admin and public views load projects from the API; serve the local fixtures.
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      async () =>
+        new Response(JSON.stringify(projects), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+    ),
+  );
+}
 
-    expect(sections).toHaveLength(projects.length)
-    expect(sections.map((section) => section.attributes('id'))).toEqual(
-      projects.map((project) => project.id),
-    )
+async function mountProjectsView(attachTo?: Element | null) {
+  stubProjectsApi();
+  const wrapper = mount(ProjectsView, { attachTo: attachTo ?? undefined });
+  await vi.waitFor(() => {
+    wrapper.get("ol > li");
+  });
+  return wrapper;
+}
 
-    wrapper.unmount()
-  })
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
-  it('links the sidebar to every project section', () => {
-    const wrapper = mount(ProjectsView)
-    const links = wrapper.findAll('nav[aria-label="Project sections"] a')
+describe("ProjectsView", () => {
+  it("renders one anchored section per project", async () => {
+    const wrapper = await mountProjectsView();
+    const sections = wrapper.findAll("ol > li");
 
-    expect(links.map((link) => link.attributes('href'))).toEqual(
+    expect(sections).toHaveLength(projects.length);
+    expect(sections.map((section) => section.attributes("id"))).toEqual(
+      projects.map((project) => String(project.id)),
+    );
+
+    wrapper.unmount();
+  });
+
+  it("links the sidebar to every project section", async () => {
+    const wrapper = await mountProjectsView();
+    const links = wrapper.findAll('nav[aria-label="Project sections"] a');
+
+    expect(links.map((link) => link.attributes("href"))).toEqual(
       projects.map((project) => `#${project.id}`),
-    )
+    );
 
-    wrapper.unmount()
-  })
+    wrapper.unmount();
+  });
 
-  it('renders each project title, skills, description, and media', () => {
-    const wrapper = mount(ProjectsView)
+  it("renders each project title, skills, description, and media", async () => {
+    const wrapper = await mountProjectsView();
 
     for (const project of projects) {
-      const section = wrapper.get(`#${project.id}`)
+      const section = wrapper.get(`#${project.id}`);
 
-      expect(section.text()).toContain(project.title)
-      expect(section.text()).toContain(project.description)
+      expect(section.text()).toContain(project.title);
+      expect(section.text()).toContain(project.description);
 
       for (const tag of project.tags) {
-        expect(section.text()).toContain(tag)
+        expect(section.text()).toContain(tag);
       }
 
-      expect(section.findAll('img')).toHaveLength(project.media?.length ?? 0)
+      expect(section.findAll("img")).toHaveLength(project.media?.length ?? 0);
     }
 
-    wrapper.unmount()
-  })
+    wrapper.unmount();
+  });
 
-  it('marks a sidebar link as current when it is clicked', async () => {
-    const wrapper = mount(ProjectsView)
-    const links = wrapper.findAll('nav[aria-label="Project sections"] a')
-    const target = links[1]
+  it("marks a sidebar link as current when it is clicked", async () => {
+    const wrapper = await mountProjectsView();
+    const links = wrapper.findAll('nav[aria-label="Project sections"] a');
+    const target = links[1];
 
-    expect(target).toBeDefined()
+    expect(target).toBeDefined();
 
-    await target?.trigger('click')
+    await target?.trigger("click");
 
-    expect(target?.attributes('aria-current')).toBe('location')
+    expect(target?.attributes("aria-current")).toBe("location");
 
-    wrapper.unmount()
-  })
+    wrapper.unmount();
+  });
 
-  it('keeps a clicked link current until the user scrolls again', async () => {
-    const container = document.createElement('div')
-    document.body.appendChild(container)
+  it("keeps a clicked link current until the user scrolls again", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
 
-    const wrapper = mount(ProjectsView, { attachTo: container })
-    const links = wrapper.findAll('nav[aria-label="Project sections"] a')
-    const secondProjectLink = links[1]
-    const thirdProjectLink = links[2]
+    const wrapper = await mountProjectsView(container);
+    const links = wrapper.findAll('nav[aria-label="Project sections"] a');
+    const secondProjectLink = links[1];
+    const thirdProjectLink = links[2];
 
-    expect(secondProjectLink).toBeDefined()
-    expect(thirdProjectLink).toBeDefined()
+    expect(secondProjectLink).toBeDefined();
+    expect(thirdProjectLink).toBeDefined();
 
-    await secondProjectLink?.trigger('click')
+    await secondProjectLink?.trigger("click");
 
-    window.dispatchEvent(new Event('scroll'))
-    await nextFrame()
+    window.dispatchEvent(new Event("scroll"));
+    await nextFrame();
 
-    expect(secondProjectLink?.attributes('aria-current')).toBe('location')
-    expect(thirdProjectLink?.attributes('aria-current')).toBeUndefined()
+    expect(secondProjectLink?.attributes("aria-current")).toBe("location");
+    expect(thirdProjectLink?.attributes("aria-current")).toBeUndefined();
 
-    window.dispatchEvent(new WheelEvent('wheel'))
-    window.dispatchEvent(new Event('scroll'))
-    await nextFrame()
+    window.dispatchEvent(new WheelEvent("wheel"));
+    window.dispatchEvent(new Event("scroll"));
+    await nextFrame();
 
-    expect(thirdProjectLink?.attributes('aria-current')).toBe('location')
+    expect(thirdProjectLink?.attributes("aria-current")).toBe("location");
 
-    wrapper.unmount()
-    container.remove()
-  })
-})
+    wrapper.unmount();
+    container.remove();
+  });
+});
