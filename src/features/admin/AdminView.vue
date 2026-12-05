@@ -8,8 +8,9 @@ import {
   type AdminProject,
   type ProjectDraft,
 } from '@/features/admin/projects/adminProjects';
-import { useProjects } from '@/composables/useProjects';
-import { useCreateProject } from '@/composables/useCreateProject';
+import {
+  useProjects,
+} from '@/composables/projects/useProjects';
 
 const projects = ref<AdminProject[]>([]);
 const loading = ref<boolean>(true);
@@ -24,14 +25,21 @@ const collection = useTemplateRef('collection');
 
 const {
   projects: fetchedProjects,
-  error: fetchError,
-  fetchProjects
-
+  project: createdProject,
+  error,
+  isLoading,
+  fetchProjects,
+  createProject,
+  // updateProject
 } = useProjects();
 
 async function loadProjects(): Promise<void> {
   try {
     await fetchProjects();
+
+    console.log(projects.value);
+
+    const fetchError = error;
 
     if (fetchError.value !== null) {
       loadError.value = fetchError.value;
@@ -52,13 +60,6 @@ async function loadProjects(): Promise<void> {
 
 onMounted(loadProjects);
 
-const {
-  project: createdProject,
-  isLoading,
-  error: createError,
-  createProject
-} = useCreateProject()
-
 /**
  * Adds new projects within the projects ref
  * @param {ProjectDraft} draft - Contains the properties of the project
@@ -71,6 +72,8 @@ async function saveProject(draft: ProjectDraft): Promise<void> {
     if (!existing) {
       loading.value = isLoading.value;
       await createProject(draft);
+
+      const createError = error
 
       if (createError.value !== null) {
         projectCreationError.value = createError.value;

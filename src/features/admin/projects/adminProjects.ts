@@ -1,4 +1,4 @@
-import { useProjects } from '@/composables/useProjects';
+import { useProjects } from '@/composables/projects/useProjects';
 import type { Project, ProjectImage, ProjectMedia, ProjectVideo } from '@/types';
 
 type LocalProjectImage = Omit<ProjectImage, 'src'> & { file: File };

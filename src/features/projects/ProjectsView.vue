@@ -6,7 +6,7 @@ import PageContainer from '@/components/PageContainer.vue'
 import ProjectMediaGrid from '@/components/ProjectMediaGrid.vue'
 import SectionHeading from '@/components/SectionHeading.vue'
 // import { projects } from '@/features/projects/projects.data'
-import { useProjects } from '@/composables/useProjects'
+import { useProjects } from '@/composables/projects/useProjects'
 let scrollFrame: number | null = null
 let isProjectSelectionLocked = false
 
@@ -50,7 +50,7 @@ function updateActiveProject() {
   let nextActiveId = projects.value[0]?.id ?? ''
 
   for (const project of projects.value) {
-    const section = document.getElementById(project.id)
+    const section = document.getElementById(String(project.id))
 
     if (section && section.getBoundingClientRect().top <= activationOffset) {
       nextActiveId = project.id
@@ -138,7 +138,7 @@ onBeforeUnmount(() => {
                     activeProjectId === project.id ? 'text-accent' : 'text-muted hover:text-ink'
                   "
                   :aria-current="activeProjectId === project.id ? 'location' : undefined"
-                  @click="selectProject(project.id)"
+                  @click="selectProject(String(project.id))"
                 >
                   {{ project.title }}
                   <span
